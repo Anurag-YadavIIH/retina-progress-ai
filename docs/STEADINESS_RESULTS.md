@@ -55,7 +55,15 @@ does not rule out a benefit in a larger or longer study.
 
 ## Limits
 
-- Steadiness is judged between visits, not between two photos taken the same day.
+- Steadiness is judged between visits, not between two photos taken the same day. Giesser
+  et al. (2024, [DOI](https://doi.org/10.1167/iovs.65.13.24)) did repeat photos within one
+  session and within two weeks, with AutoMorph's cup-to-disc ratio among 76 measures, in
+  people without progressive optic nerve disease.
+- AutoMorph's repeatability on GRAPE had been studied before, for blood vessels: Engelmann
+  et al. (2024, [DOI](https://doi.org/10.1167/iovs.65.6.10)).
+- The later-vision check shares the limits of the first study: short follow-up, 15
+  worsening eyes, labels that may be chance, and noise larger than the expected change.
+  See [Limits](RESULTS.md#limits).
 - The largest AutoMorph changes looked at (110 OD and 133 OD) came with a clear change
   in lighting or colour between the photos, so they may not be real.
 - The failure checks miss some bad outlines. In `52_OD_1` the disc outline is broken

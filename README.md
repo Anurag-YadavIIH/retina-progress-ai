@@ -48,6 +48,12 @@ So steadier measurement is possible, but noise was not the only reason the chang
 
 Details: [design](docs/STEADINESS_DESIGN.md) and [results](docs/STEADINESS_RESULTS.md).
 
+### How this fits with earlier work
+
+The closest earlier study is [Kamdar et al., 2025](https://doi.org/10.1016/j.ajo.2025.07.005). In 2,174 eyes followed for 5.6 years on average, change in cup-to-disc ratio was close to chance at picking out the eyes losing vision (AUC 0.53, where 0.5 is chance and 1 is perfect). They used doctors' estimates from health records and looked at change in the ratio and in vision over the same period. I used ratios measured on photos, and asked whether the change adds to the latest vision test when predicting a later one.
+
+We found no earlier study that tested automatically measured cup-to-disc change against subsequent field loss beyond baseline. Mine is a small test of that question, not a final answer. Other groups have already predicted worsening on this dataset, and measured how repeatable AutoMorph is. [More on earlier work](docs/RESULTS.md#how-this-fits-with-earlier-work).
+
 ## Why you can trust it
 
 - **Rules first.** Each main analysis and its pass mark were written before the result was seen, and neither was changed afterwards. Later checks are labelled as exploratory or unplanned.
@@ -92,10 +98,11 @@ C:\Windows\System32\tar.exe -xf data\raw\GRAPE\CFPs.rar -C data\raw\GRAPE
 python -m scripts.measure_automorph --automorph ..\AutoMorph --device cuda
 ```
 
-Compare the two methods and redraw the figure with this project's Python:
+Compare the two methods, work out the figures in the limitations section and redraw the figure with this project's Python. The second command also needs the output of the first study.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_steadiness_study
+.\.venv\Scripts\python.exe -m scripts.check_limits
 .\.venv\Scripts\python.exe -m scripts.plot_steadiness
 ```
 
@@ -115,7 +122,10 @@ Compare the two methods and redraw the figure with this project's Python:
 
 Both studies are finished. This project began as a plan for a full diabetic retinopathy and glaucoma reporting system. I narrowed it to this one question, and the original system was not built.
 
-- **Short follow-up.** The later vision test was typically about 1.1 years after the second photo, and only 15 of the 127 eyes were labelled as getting worse. A benefit could still appear in a longer or larger study.
+**The main limit is what this dataset can show.** The later vision test was typically only 1.1 years after the second photo, and glaucoma usually moves slowly. Only 15 of the 127 eyes were labelled as getting worse, so the check against those labels could reliably detect only a strong signal (a true AUC of about 0.72 or more). Many of the labels may be chance: when I shuffled the order of each eye's visits, which removes any real trend, the same rule still flagged about 11 of the 127 eyes. The ratio is also noisy next to the change it should show. Between photos it varied by 0.036 with AutoMorph and 0.094 by hand (standard deviations), while [one study using eye scans](https://doi.org/10.1016/j.ophtha.2012.12.014) found it grew by only 0.006 a year in worsening eyes. So I found no benefit here, but a small one could have been missed. The main result does not use the labels. [How these figures were worked out](docs/RESULTS.md#limits).
+
+Other limits:
+
 - **Many eyes left out.** 136 of the 263 eyes had no usable second photo with a later vision test.
 - **One hospital, one person outlining.** The results may not carry over to other clinics or cameras.
 - **AutoMorph makes mistakes too.** Some of its largest changes came with a change in lighting, and at least one broken outline passed the automatic checks.
@@ -127,6 +137,7 @@ I set the direction and chose which questions to pursue. The code, analysis and 
 ## Data, credits and licence
 
 - **GRAPE dataset:** Huang et al., *Scientific Data*, 2023, [doi.org/10.1038/s41597-023-02424-4](https://doi.org/10.1038/s41597-023-02424-4), released under CC0. It is not included in this repository.
+- **Closest earlier study:** Kamdar, Medeiros and Swaminathan, *American Journal of Ophthalmology*, 2025, [doi.org/10.1016/j.ajo.2025.07.005](https://doi.org/10.1016/j.ajo.2025.07.005).
 - **AutoMorph:** Zhou et al., *Translational Vision Science & Technology*, 2022, [paper](https://tvst.arvojournals.org/article.aspx?articleid=2783477), Apache 2.0. It is not included either.
 - **This repository** has no licence yet, so please ask before reusing the code.
 
