@@ -2,27 +2,39 @@
 
 [![CI](https://github.com/Anurag-YadavIIH/retina-progress-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Anurag-YadavIIH/retina-progress-ai/actions/workflows/ci.yml)
 
-A research study asking whether changes in the optic nerve, measured on eye photos, help predict later vision in glaucoma.
+A local app that compares photos of the same eye over time and says whether the optic nerve has changed by more than normal measurement noise, with the study that sets its limits.
 
-- **Question:** does the change in cup-to-disc ratio between two visits tell you anything the latest vision test does not?
-- **Result 1:** software measured the same eye more consistently than hand-drawn outlines did (repeatability 0.92 against 0.79, where 1 is perfect).
-- **Result 2:** the change still did not improve predictions of later vision, by hand or by software.
-- **How:** 631 photos from 144 patients in a public dataset, with the rules for judging each result written down before it was run.
-- **Built with:** Python, PyTorch, pandas, scikit-learn, pytest, GitHub Actions.
+- **What:** add photos from different visits, see the measured outlines side by side, and save a one-page report.
+- **Problem:** two photos of an unchanged eye rarely measure exactly the same, so small changes can look like disease.
+- **How it decides:** noise limits worked out from 367 pairs of photos of the same eyes in a public dataset. About 5% of changes went beyond them in patients not used to set them.
+- **What it will not do:** predict vision loss. I tested that on 127 eyes, and the change did not improve the prediction.
+- **Built with:** Python, PyTorch, Flask, pandas, scikit-learn, pytest, GitHub Actions.
 
 > Research and education only. This is not a medical device and must not be used for clinical decisions.
 
-![Two scatter plots of the cup-to-disc ratio on one photo against the next photo of the same eye. Hand-drawn values are widely scattered around the no-change line. AutoMorph values sit close to it.](docs/images/steadiness.png)
+<img src="docs/images/tracker.png" width="640" alt="The tracker showing one eye. A message says the ratio changed by more than normal noise at two visits in a row, from 0.61 to 0.72. Below are charts of the ratio and the vision test, and close-ups of the optic disc with the measured outlines.">
 
-*Each dot is one eye photographed at two visits in a row (367 pairs, so an eye can appear more than once). The closer a dot is to the line, the less the measurement changed. The two panels show the same pairs.*
+*A real eye from the public GRAPE dataset. The grey band is normal noise around the first visit. The lighting differs between the photos too, which is why the outlines are there to be checked.*
 
 ## In plain words
 
 Glaucoma slowly damages the nerve at the back of the eye. In a photo, that nerve is a pale disc with a paler cup in the middle. The cup tends to grow as the disease advances, so doctors compare its height with the height of the disc. This is the cup-to-disc ratio.
 
-It seems natural that a growing cup should warn of worse vision to come. I tested that on real patient records. Over the short follow-up available here, it did not add anything to simply knowing the patient's latest vision test.
+The measurement is never exact, though. The tracker shows whether a change is larger than two photos of the same eye normally differ by.
 
-## What I found
+It also seems natural that a growing cup should warn of worse vision to come. I tested that on real patient records. Over the short follow-up available here, it did not add anything to simply knowing the patient's latest vision test. So the tracker describes change and makes no forecast.
+
+## What the tracker does
+
+- **Measures each photo** with [AutoMorph](https://github.com/rmaphoh/AutoMorph), a published tool, and draws the disc and cup outlines so you can check them.
+- **Compares the latest visit with the first.** A change counts as larger than noise above 0.06 on the same camera, or 0.08 on different ones.
+- **Says whether the change was seen once or at two visits in a row.** One odd photo should not count as much as two that agree.
+- **Lets you leave out a visit** when its outline is wrong, and says so in the report.
+- **Keeps photos on your computer.** Nothing is uploaded.
+
+A change within noise does not mean the eye is healthy, and one beyond it does not mean disease. [How the rule works, and its limits](docs/TRACKER.md).
+
+## What the study found
 
 ### 1. The change does not improve the prediction
 
@@ -39,7 +51,11 @@ Details: [design](docs/STUDY_DESIGN.md) and [results](docs/RESULTS.md).
 
 ### 2. Software is steadier than hand outlines
 
-After the first result, noisy hand outlines looked like the likely reason. So I measured every photo again with [AutoMorph](https://github.com/rmaphoh/AutoMorph), a published tool, without retraining it.
+After the first result, noisy hand outlines looked like the likely reason. So I measured every photo again with AutoMorph, without retraining it.
+
+![Two scatter plots of the cup-to-disc ratio on one photo against the next photo of the same eye. Hand-drawn values are widely scattered around the no-change line. AutoMorph values sit close to it.](docs/images/steadiness.png)
+
+*Each dot is one eye photographed at two visits in a row (367 pairs, so an eye can appear more than once). The closer a dot is to the line, the less the measurement changed. The two panels show the same pairs.*
 
 - Repeatability between visits (intraclass correlation) rose from 0.79 to 0.92. The gain is 0.13, with a 95% interval of 0.07 to 0.20.
 - AutoMorph also agreed better with a separate scan of nerve thickness that neither method had seen: rank correlation -0.54 against -0.41, where more negative is better.
@@ -67,6 +83,7 @@ We found no earlier study that tested automatically measured cup-to-disc change 
 - **Rules first.** Each main analysis and its pass mark were written before the result was seen, and neither was changed afterwards. Later checks are labelled as exploratory or unplanned.
 - **No patient on both sides.** Both eyes of a patient always stay in the same fold, and the intervals come from resampling patients, not eyes.
 - **Tested code.** The tests use made-up data where the right answer is known. They check that a real effect is found and that pure noise is rarely mistaken for one.
+- **The app gives the study's numbers.** I uploaded six of the study's photos through the tracker, and every ratio matched exactly.
 - **Checked measurements.** All 631 hand outlines were read, and AutoMorph gave a value for 627 of the 631 photos. The four failures are listed in the results.
 
 ## Worth a closer look
@@ -87,7 +104,19 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The tests need no data. To repeat the first study, download two files from figshare into `data/raw/GRAPE/`: [VF and clinical information.xlsx](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_VF_and_clinical_information_xlsx/23674350) and [json.rar](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_json_files/23575932). Then:
+The tests need no data.
+
+To measure your own photos, clone AutoMorph next to this folder and set up its own environment with its [local guide](https://github.com/rmaphoh/AutoMorph/blob/main/LOCAL.md). I used Python 3.11 and PyTorch 2.3.1. Then start the tracker with the path to that environment's Python. It remembers the path afterwards.
+
+```powershell
+.\.venv\Scripts\python.exe -m src.tracker --automorph-python C:\path\to\automorph\python.exe
+```
+
+It opens at `http://127.0.0.1:8321`. AutoMorph loads in the background, which took up to four minutes on my PC (8 GB of memory, AutoMorph on a hard disk). After that each photo took about two seconds on a GTX 1050. The example eyes appear once you have downloaded GRAPE and run the AutoMorph steps below.
+
+### Repeat the studies
+
+To repeat the first study, download two files from figshare into `data/raw/GRAPE/`: [VF and clinical information.xlsx](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_VF_and_clinical_information_xlsx/23674350) and [json.rar](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_json_files/23575932). Then:
 
 ```powershell
 C:\Windows\System32\tar.exe -xf data\raw\GRAPE\json.rar -C data\raw\GRAPE
@@ -97,7 +126,7 @@ C:\Windows\System32\tar.exe -xf data\raw\GRAPE\json.rar -C data\raw\GRAPE
 <details>
 <summary>Repeat the AutoMorph study</summary>
 
-Also download [CFPs.rar](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_CFPs/23575926) (116 MB) into `data/raw/GRAPE/`. Clone AutoMorph next to this folder and set up its own environment with its [local guide](https://github.com/rmaphoh/AutoMorph/blob/main/LOCAL.md). I used Python 3.11 and PyTorch 2.3.1.
+Also download [CFPs.rar](https://springernature.figshare.com/articles/dataset/GRAPE_dataset_CFPs/23575926) (116 MB) into `data/raw/GRAPE/`, and set up AutoMorph as above.
 
 Unpack the photos, then measure them from this folder with AutoMorph's Python active. Use `--device cpu` if you have no NVIDIA GPU. A 4 GB GTX 1050 measured about two photos a second.
 
@@ -107,12 +136,13 @@ python -m scripts.measure_automorph --automorph ..\AutoMorph --device cuda
 python -m scripts.measure_crops --automorph ..\AutoMorph
 ```
 
-Compare the two methods, work out the figures in the limitations section and redraw the figure with this project's Python. The second command also needs the output of the first study.
+Compare the two methods, work out the figures in the limitations section and the tracker's noise limits, and redraw the figure with this project's Python. The second command also needs the output of the first study.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_steadiness_study
 .\.venv\Scripts\python.exe -m scripts.check_limits
 .\.venv\Scripts\python.exe -m scripts.run_agreement_check
+.\.venv\Scripts\python.exe -m scripts.make_noise_limits
 .\.venv\Scripts\python.exe -m scripts.plot_steadiness
 ```
 
@@ -122,16 +152,19 @@ Compare the two methods, work out the figures in the limitations section and red
 
 | Path | What it holds |
 |---|---|
-| `docs/` | The design and results of both studies and the agreement check |
+| `docs/` | How the tracker decides, and the design and results of each study |
+| `src/tracker/` | The app: noise rule, measuring, storage, charts and pages |
 | `src/grape/` | Reading the data, measuring the ratio, and the statistics |
-| `scripts/` | One script per step of the studies |
+| `scripts/` | One script per step of the studies, and the measuring step the app calls |
 | `tests/` | Tests, run by GitHub Actions on every push to `main` and every pull request |
 
 ## Status and limitations
 
-Both studies are finished. This project began as a plan for a full diabetic retinopathy and glaucoma reporting system. I narrowed it to this one question, and the original system was not built.
+The tracker works and the studies are finished. This project began as a plan for a full diabetic retinopathy and glaucoma reporting system with its own trained models. That system was not built.
 
-**The main limit is what this dataset can show.** The later vision test was typically only 1.1 years after the second photo, and glaucoma usually moves slowly. Only 15 of the 127 eyes were labelled as getting worse, so the check against those labels could reliably detect only a strong signal (a true AUC of about 0.72 or more). Many of the labels may be chance: when I shuffled the order of each eye's visits, which removes any real trend, the same rule still flagged about 11 of the 127 eyes. The ratio is also noisy next to the change it should show. Between photos it varied by 0.036 with AutoMorph and 0.094 by hand (standard deviations), while [one study using eye scans](https://doi.org/10.1016/j.ophtha.2012.12.014) found it grew by only 0.006 a year in worsening eyes. So I found no benefit here, but a small one could have been missed. The main result does not use the labels. [How these figures were worked out](docs/RESULTS.md#limits).
+**The tracker's noise limits come from one hospital and three cameras.** They have not been tested on photos from anywhere else. About 1 comparison in 20 will go over the limit by noise alone.
+
+**The study's main limit is what this dataset can show.** The later vision test was typically only 1.1 years after the second photo, and glaucoma usually moves slowly. Only 15 of the 127 eyes were labelled as getting worse, so the check against those labels could reliably detect only a strong signal (a true AUC of about 0.72 or more). Many of the labels may be chance: when I shuffled the order of each eye's visits, which removes any real trend, the same rule still flagged about 11 of the 127 eyes. The ratio is also noisy next to the change it should show. Between photos it varied by 0.036 with AutoMorph and 0.094 by hand (standard deviations), while [one study using eye scans](https://doi.org/10.1016/j.ophtha.2012.12.014) found it grew by only 0.006 a year in worsening eyes. So I found no benefit here, but a small one could have been missed. The main result does not use the labels. [How these figures were worked out](docs/RESULTS.md#limits).
 
 Other limits:
 
