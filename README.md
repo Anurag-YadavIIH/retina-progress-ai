@@ -126,7 +126,6 @@ Compare the two methods, work out the figures in the limitations section and red
 | `src/grape/` | Reading the data, measuring the ratio, and the statistics |
 | `scripts/` | One script per step of the studies |
 | `tests/` | Tests, run by GitHub Actions on every push to `main` and every pull request |
-| `configs/`, `requirements.txt`, `scripts/verify_setup.py`, other folders in `src/` | Left over from the original plan, not used by the studies |
 
 ## Status and limitations
 
@@ -149,7 +148,7 @@ I set the direction and chose which questions to pursue. The code, analysis and 
 - **GRAPE dataset:** Huang et al., *Scientific Data*, 2023, [doi.org/10.1038/s41597-023-02424-4](https://doi.org/10.1038/s41597-023-02424-4), released under CC0. It is not included in this repository.
 - **Closest earlier study:** Kamdar, Medeiros and Swaminathan, *American Journal of Ophthalmology*, 2025, [doi.org/10.1016/j.ajo.2025.07.005](https://doi.org/10.1016/j.ajo.2025.07.005).
 - **AutoMorph:** Zhou et al., *Translational Vision Science & Technology*, 2022, [paper](https://tvst.arvojournals.org/article.aspx?articleid=2783477), Apache 2.0. It is not included either.
-- **This repository** has no licence yet, so please ask before reusing the code.
+- **This repository:** the code and documents are under the [MIT licence](LICENSE). It does not cover the dataset or AutoMorph, which keep their own terms.
 
 ## Contact
 
