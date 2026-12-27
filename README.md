@@ -48,6 +48,14 @@ So steadier measurement is possible, but noise was not the only reason the chang
 
 Details: [design](docs/STEADINESS_DESIGN.md) and [results](docs/STEADINESS_RESULTS.md).
 
+### 3. The two methods cannot be swapped
+
+I also compared the two methods on the same 627 photos. AutoMorph read 0.04 higher on average, but for a single photo the gap was usually anywhere from 0.15 lower to 0.23 higher. A difference of 0.2 is large enough to matter to a doctor, so an eye should be followed with one method throughout.
+
+They mostly agree on the disc. Nearly all of the disagreement is about where the cup ends. Being steadier does not make AutoMorph more correct: only one ophthalmologist outlined the photos, so this cannot show which method is right.
+
+Details: [design](docs/AGREEMENT_DESIGN.md) and [results](docs/AGREEMENT_RESULTS.md).
+
 ### How this fits with earlier work
 
 The closest earlier study is [Kamdar et al., 2025](https://doi.org/10.1016/j.ajo.2025.07.005). In 2,174 eyes followed for 5.6 years on average, change in cup-to-disc ratio was close to chance at picking out the eyes losing vision (AUC 0.53, where 0.5 is chance and 1 is perfect). They used doctors' estimates from health records and looked at change in the ratio and in vision over the same period. I used ratios measured on photos, and asked whether the change adds to the latest vision test when predicting a later one.
@@ -96,6 +104,7 @@ Unpack the photos, then measure them from this folder with AutoMorph's Python ac
 ```powershell
 C:\Windows\System32\tar.exe -xf data\raw\GRAPE\CFPs.rar -C data\raw\GRAPE
 python -m scripts.measure_automorph --automorph ..\AutoMorph --device cuda
+python -m scripts.measure_crops --automorph ..\AutoMorph
 ```
 
 Compare the two methods, work out the figures in the limitations section and redraw the figure with this project's Python. The second command also needs the output of the first study.
@@ -103,6 +112,7 @@ Compare the two methods, work out the figures in the limitations section and red
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_steadiness_study
 .\.venv\Scripts\python.exe -m scripts.check_limits
+.\.venv\Scripts\python.exe -m scripts.run_agreement_check
 .\.venv\Scripts\python.exe -m scripts.plot_steadiness
 ```
 
@@ -112,7 +122,7 @@ Compare the two methods, work out the figures in the limitations section and red
 
 | Path | What it holds |
 |---|---|
-| `docs/` | The design and results of both studies |
+| `docs/` | The design and results of both studies and the agreement check |
 | `src/grape/` | Reading the data, measuring the ratio, and the statistics |
 | `scripts/` | One script per step of the studies |
 | `tests/` | Tests, run by GitHub Actions on every push to `main` and every pull request |

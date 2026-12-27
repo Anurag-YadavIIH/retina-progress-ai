@@ -19,7 +19,8 @@ patients) it is 0.15 (0.07 to 0.26).
 
 ## Is it measuring the right thing?
 
-- Rank correlation with the hand-drawn ratio, 627 photos: 0.76 (0.68 to 0.82).
+- Rank correlation with the hand-drawn ratio, 627 photos: 0.76 (0.68 to 0.82). A closer
+  comparison is in [AGREEMENT_RESULTS.md](AGREEMENT_RESULTS.md).
 - Rank correlation with nerve fibre layer thickness, 241 eyes at the first visit
   (more negative is better): AutoMorph -0.54 (-0.64 to -0.42), by hand -0.41
   (-0.53 to -0.28). The difference is -0.13 (-0.22 to -0.05). Testing that difference
