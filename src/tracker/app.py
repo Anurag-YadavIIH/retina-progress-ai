@@ -14,6 +14,7 @@ from src.tracker import examples
 from src.tracker.chart import chart
 from src.tracker.measure import Measurer
 from src.tracker.noise import change_between, judge, limit_for, load_limits
+from src.tracker.outlines import markings
 from src.tracker.store import BadInput, Store, read_date, read_vision
 
 HEADLINES = {
@@ -45,6 +46,7 @@ def describe(eye: dict, limits: dict) -> dict:
     for visit in visits:
         visit["when"] = when(visit)
         visit["problem_text"] = PROBLEMS.get(visit["problem"], visit["problem"])
+        visit["marks"] = markings(visit["disc"], visit["cup"], visit["vcdr"] is not None)
         visit["change"] = visit["limit"] = None
         if usable and visit in usable[1:]:
             visit["change"] = change_between(usable[0]["vcdr"], visit["vcdr"])

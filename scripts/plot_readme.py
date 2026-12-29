@@ -17,7 +17,7 @@ from PIL import Image
 from src.grape.data import load_visits
 from src.grape.steadiness import consecutive_pairs
 from src.tracker.noise import change_between, load_limits
-from src.tracker.outlines import close_up
+from src.tracker.outlines import close_up, markings, path_points
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -124,10 +124,6 @@ def agreement(table: pd.DataFrame, overall: dict, path: Path) -> None:
     save(figure, path)
 
 
-def points(outline: str) -> np.ndarray:
-    return np.array([p.split() for p in outline.strip("MZ").split("L")], dtype=float)
-
-
 def strip(photos: Path, measured: Path, visits: pd.DataFrame, ratio: pd.Series,
           path: Path) -> None:
     """The example eye at each visit, with the outlines the tracker shows."""
@@ -143,9 +139,18 @@ def strip(photos: Path, measured: Path, visits: pd.DataFrame, ratio: pd.Series,
             view = Path(folder) / "view.jpg"
             paths = close_up(photos / f"{photo}.jpg", mask, crops[photo], view)
             axis.imshow(np.asarray(Image.open(view)))
-        for name, colour, style in (("disc", "#ffffff", "-"), ("cup", "#7df9ff", "--")):
-            line = points(paths[name])
-            axis.plot(line[:, 0], line[:, 1], color=colour, linestyle=style, linewidth=1.8)
+        colours = {"disc": "#ffffff", "cup": "#7df9ff"}
+        marks = markings(paths["disc"], paths["cup"], True)
+        for name, outline in marks["lines"]:
+            line = path_points(outline)
+            if name == "disc":
+                axis.fill(*line.T, fill=False, edgecolor=colours[name], linewidth=1.1)
+            else:
+                axis.plot(*line[::4].T, ".", color=colours[name], markersize=2.8,
+                          markeredgewidth=0)
+        for name, x, top, bottom in marks["bars"]:
+            axis.plot([x - 5, x + 5, x, x, x - 5, x + 5], [top, top, top, bottom, bottom, bottom],
+                      color=colours[name], linewidth=1.1)
         when = f"{year:.1f} years later" if year else "First visit"
         axis.set_title(f"{when}\nratio {ratio[photo]:.2f}",
                        loc="left", fontsize=13)

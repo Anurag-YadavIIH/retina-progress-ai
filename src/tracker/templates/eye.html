@@ -11,7 +11,7 @@
 
 <div class="heading"><h2>Check the outlines</h2>
 <label class="pick"><input type="checkbox" id="outlines" checked> Show outlines</label></div>
-<p>The <span class="disc-word">solid line</span> is the disc and the <span class="cup-word">dashed line</span> is the cup. If one looks wrong, leave that visit out.</p>
+<p>The <span class="disc-word">thin line</span> is the disc and the <span class="cup-word">dotted line</span> is the cup. The two bars beside them show the measured heights: the ratio is the short one divided by the long one. If an outline looks wrong, leave that visit out.</p>
 <ul class="visits">
 {% for v in visits %}<li{% if v.left_out %} class="out"{% endif %}>
 {% if v.state == "done" %}{{ parts.picture(eye, v) }}{% else %}<div class="picture empty">{{ "Measuring" if v.state == "waiting" else "Measuring failed" }}</div>{% endif %}

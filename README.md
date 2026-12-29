@@ -25,9 +25,9 @@
 
 Glaucoma slowly damages the nerve at the back of the eye. In a photo, that nerve is a pale disc with a paler cup in the middle. The cup tends to grow as the disease advances, so doctors compare its height with the height of the disc. This is the cup-to-disc ratio.
 
-![Three close-up photos of the same optic disc, at the first visit, 1.4 years later and 2.0 years later. A solid white line marks the disc and a dashed blue line marks the cup. The ratio reads 0.48, 0.52 and 0.68.](docs/images/outlines.png)
+![Three close-up photos of the same optic disc, at the first visit, 1.4 years later and 2.0 years later. A thin white line marks the disc and a dotted blue line marks the cup. Two bars beside them show their heights. The ratio reads 0.48, 0.52 and 0.68.](docs/images/outlines.png)
 
-*The same eye at three visits, with the disc (solid) and cup (dashed) as measured by the software. I chose this eye because the ophthalmologist's outlines also show the ratio rising. The last photo has different lighting and came from a different camera than the first, so part of the change may not be real.*
+*The same eye at three visits, with the disc (thin line) and cup (dotted) as measured by the software. The ratio is the short bar divided by the long one. I chose this eye because the ophthalmologist's outlines also show the ratio rising. The last photo has different lighting and came from a different camera than the first, so part of the change may not be real.*
 
 The measurement is never exact. The tracker shows whether a change is larger than two photos of the same eye normally differ by.
 
