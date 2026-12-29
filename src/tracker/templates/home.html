@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block main %}
+<h1>Has this eye changed, or is it just noise?</h1>
+<p class="lead">Compare photos of the same optic nerve from different visits. The tracker measures the cup-to-disc ratio on each and tells you whether the change is bigger than normal measurement noise. Photos stay on this computer.</p>
+
+{% if eyes %}
+<h2>Eyes</h2>
+<ul class="eyes">
+{% for e in eyes %}<li><a href="{{ url_for('show', eye_id=e.eye.id) }}">
+<b>{{ e.eye.name }}, {{ e.eye.side|lower }} eye</b>
+<span>{{ e.visits|length }} visit{{ "" if e.visits|length == 1 else "s" }}</span>
+<span class="status {{ e.result.status }}">{% if e.waiting %}Measuring{% else %}{{ {"too_few": "Needs two measured visits", "within": "Within noise", "once": "Beyond noise once", "repeated": "Beyond noise twice in a row"}[e.result.status] }}{% endif %}</span>
+</a></li>{% endfor %}
+</ul>
+{% endif %}
+
+<div class="two">
+<form method="post" action="{{ url_for('new_eye') }}" class="box">
+<h2>Start a new eye</h2>
+<label>Name or code<input name="name" required maxlength="60" autocomplete="off"></label>
+<fieldset><legend>Which eye</legend>
+<label class="pick"><input type="radio" name="side" value="Right" required> Right</label>
+<label class="pick"><input type="radio" name="side" value="Left"> Left</label></fieldset>
+<button>Create</button>
+</form>
+{% if examples %}
+<form method="post" action="{{ url_for('example') }}" class="box">
+<h2>Open an example</h2>
+<p>Real, anonymous eyes from the public GRAPE dataset, already measured.</p>
+<label>Eye<select name="key">{% for e in examples %}<option value="{{ e.key }}">Patient {{ e.patient }}, {{ e.side|lower }} eye, {{ e.visits|length }} visits</option>{% endfor %}</select></label>
+<button>Open</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}

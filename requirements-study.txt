@@ -6,4 +6,5 @@ scikit-learn>=1.6    # GroupKFold with shuffle
 openpyxl>=3.1
 scikit-image>=0.22
 matplotlib>=3.8
+flask>=3            # the tracker
 pytest>=8

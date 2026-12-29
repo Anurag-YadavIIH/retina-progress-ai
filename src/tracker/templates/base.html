@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Retina Tracker{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='page.js') }}" defer></script>
+</head>
+<body>
+<header class="top"><a href="{{ url_for('home') }}">Retina Tracker</a>
+<span>Research and education only. Not for clinical decisions.</span></header>
+<main>
+{% for text in get_flashed_messages() %}<p class="notice" role="alert">{{ text }}</p>{% endfor %}
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

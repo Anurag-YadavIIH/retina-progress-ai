@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts with context %}
+{% block title %}Report: {{ eye.name }}, {{ eye.side|lower }} eye{% endblock %}
+{% block main %}
+<div class="report">
+<div class="heading"><div><h1>{{ eye.name }}, {{ eye.side|lower }} eye</h1><p class="quiet">Made on {{ today }} with Retina Tracker</p></div>
+<div class="screen"><a href="{{ url_for('show', eye_id=eye.id) }}">Back</a> <button id="print">Print or save as PDF</button></div></div>
+{{ parts.verdict(result, headline, usable) }}
+{% if usable %}<div class="pair">
+{% for v in ([usable[0], usable[-1]] if usable|length > 1 else usable) %}<div>{{ parts.picture(eye, v) }}<p><b>{{ v.when }}</b>, ratio {{ "%.2f"|format(v.vcdr) }}</p></div>{% endfor %}
+</div>{% endif %}
+{{ parts.charts(ratio_chart, vision_chart, eye, usable) }}
+{{ parts.table(visits, eye) }}
+<p class="small">Ratios were measured by AutoMorph (Zhou et al., 2022). Normal noise is the size that 95% of changes between two photos in a row stayed within in the GRAPE dataset: {{ limits.same_camera.limit }} on the same camera ({{ limits.same_camera.pairs }} pairs) and {{ limits.different_camera.limit }} across cameras ({{ limits.different_camera.pairs }} pairs). All were taken at one hospital, so other cameras may differ. Research and education only. This is not a medical device, a diagnosis or a forecast.</p>
+</div>
+{% endblock %}

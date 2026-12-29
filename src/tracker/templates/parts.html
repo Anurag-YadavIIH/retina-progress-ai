@@ -1,0 +1,47 @@
+{% macro signed(value) %}{{ "%+.2f"|format(value)|replace("-", "\u2212") }}{% endmacro %}
+
+{% macro verdict(result, headline, usable) %}
+<section class="verdict {{ result.status }}">
+<h2>{{ headline }}</h2>
+{% if result.status == "too_few" %}
+<p>Add photos from at least two visits. Visits that are left out or could not be measured do not count.</p>
+{% else %}
+<p>The cup-to-disc ratio went from <b>{{ "%.2f"|format(usable[0].vcdr) }}</b> to <b>{{ "%.2f"|format(usable[-1].vcdr) }}</b>, a change of <b>{{ signed(result.change) }}</b>. Two photos of the same eye normally differ by up to {{ "%.2f"|format(result.limit) }} {% if result.limit == limits.same_camera.limit %}on the same camera{% else %}{% if usable[0].camera and usable[-1].camera %}across different cameras{% else %}when a camera is not named{% endif %}{% endif %}.</p>
+{% if result.status == "once" %}<p>Check both outlines below. Another visit would show whether the change holds.</p>{% endif %}
+{% if result.status == "repeated" %}<p>Check the outlines below, the first one above all, because every visit is compared with it.</p>{% endif %}
+{% if result.outside_range %}<p>One of these ratios is outside the range the noise limits were worked out on ({{ limits.ratio_range[0] }} to {{ limits.ratio_range[1] }}), so be more careful with this result.</p>{% endif %}
+{% endif %}
+<p class="quiet">This does not say what caused a change, or whether vision will get worse.</p>
+</section>
+{% endmacro %}
+
+{% macro charts(ratio_chart, vision_chart, eye, usable) %}
+{% if ratio_chart %}
+<figure><figcaption><b>Cup-to-disc ratio</b> <span>by years since the first visit</span>
+{% if usable|length > 1 %}<span class="key"><i></i>normal noise around the first visit</span>{% endif %}</figcaption>
+{{ ratio_chart }}</figure>
+{% endif %}
+{% if vision_chart %}
+<figure><figcaption><b>Vision test: {{ eye.vision_label|lower }}, dB</b> <span>by years since the first visit. Higher is better. The tracker does not judge this one.</span></figcaption>
+{{ vision_chart }}</figure>
+{% endif %}
+{% endmacro %}
+
+{% macro picture(eye, visit) %}
+<div class="picture">
+<img src="{{ url_for('view', eye_id=eye.id, visit_id=visit.id) }}" alt="Optic disc, {{ visit.when }}" width="480" height="480">
+<svg viewBox="0 0 480 480" aria-hidden="true">{% if visit.disc %}<path class="disc" d="{{ visit.disc }}"/>{% endif %}{% if visit.cup %}<path class="cup" d="{{ visit.cup }}"/>{% endif %}</svg>
+</div>
+{% endmacro %}
+
+{% macro table(visits, eye) %}
+<div class="scroll"><table>
+<thead><tr><th>Visit</th><th>Camera</th><th class="n">Ratio</th><th class="n">Change from first</th><th class="n">Normal noise</th><th class="n">{{ eye.vision_label }}, dB</th></tr></thead>
+<tbody>{% for v in visits %}<tr{% if v.left_out %} class="out"{% endif %}>
+<td>{{ v.when }}{% if v.left_out %} (left out){% endif %}</td><td>{{ v.camera or "Not named" }}</td>
+<td class="n">{% if v.vcdr is not none %}{{ "%.2f"|format(v.vcdr) }}{% elif v.state == "waiting" %}Measuring{% else %}Not measured{% endif %}</td>
+<td class="n">{% if v.change is not none %}{{ signed(v.change) }}{% endif %}</td>
+<td class="n">{% if v.limit is not none %}up to {{ "%.2f"|format(v.limit) }}{% endif %}</td>
+<td class="n">{% if v.vision is not none %}{{ "%.1f"|format(v.vision)|replace("-", "\u2212") }}{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% endmacro %}

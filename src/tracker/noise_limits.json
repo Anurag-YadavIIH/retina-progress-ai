@@ -1,0 +1,20 @@
+{
+  "source": "AutoMorph on consecutive GRAPE photos",
+  "coverage": 0.95,
+  "ratio_range": [
+    0.33,
+    0.88
+  ],
+  "same_camera": {
+    "limit": 0.06,
+    "pairs": 193,
+    "patients": 71,
+    "held_out_share_beyond": 0.044
+  },
+  "different_camera": {
+    "limit": 0.08,
+    "pairs": 174,
+    "patients": 82,
+    "held_out_share_beyond": 0.049
+  }
+}

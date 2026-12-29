@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts with context %}
+{% block title %}{{ eye.name }}, {{ eye.side|lower }} eye{% endblock %}
+{% block main %}
+<div class="heading"><h1>{{ eye.name }}, {{ eye.side|lower }} eye</h1>
+{% if visits %}<a class="button" href="{{ url_for('report', eye_id=eye.id) }}">Report</a>{% endif %}</div>
+{% if waiting %}<p class="notice" role="status" data-wait="{{ url_for('state', eye_id=eye.id) }}">Measuring. This takes a few seconds. If the tracker has just started, it can take a few minutes while AutoMorph loads. This page updates by itself.</p>{% endif %}
+{% if visits %}
+{{ parts.verdict(result, headline, usable) }}
+{{ parts.charts(ratio_chart, vision_chart, eye, usable) }}
+
+<div class="heading"><h2>Check the outlines</h2>
+<label class="pick"><input type="checkbox" id="outlines" checked> Show outlines</label></div>
+<p>The <span class="disc-word">solid line</span> is the disc and the <span class="cup-word">dashed line</span> is the cup. If one looks wrong, leave that visit out.</p>
+<ul class="visits">
+{% for v in visits %}<li{% if v.left_out %} class="out"{% endif %}>
+{% if v.state == "done" %}{{ parts.picture(eye, v) }}{% else %}<div class="picture empty">{{ "Measuring" if v.state == "waiting" else "Measuring failed" }}</div>{% endif %}
+<h3>{{ v.when }}</h3>
+<p>{% if v.vcdr is not none %}Ratio {{ "%.2f"|format(v.vcdr) }}{% if v.change is not none %}, change {{ parts.signed(v.change) }}{% endif %}{% elif v.problem %}{{ v.problem_text }}{% elif v.state == "failed" %}AutoMorph did not finish. The window you started the tracker from shows why.{% endif %}</p>
+<div class="actions">
+{% if v.state == "failed" and not setup_problem %}<form method="post" action="{{ url_for('change_visit', eye_id=eye.id, visit_id=v.id, action='retry') }}"><button class="plain">Try again</button></form>{% endif %}
+{% if v.vcdr is not none %}<form method="post" action="{{ url_for('change_visit', eye_id=eye.id, visit_id=v.id, action='use' if v.left_out else 'leave-out') }}"><button class="plain">{{ "Use again" if v.left_out else "Leave out" }}</button></form>{% endif %}
+{% if not eye.example %}<form method="post" action="{{ url_for('change_visit', eye_id=eye.id, visit_id=v.id, action='delete') }}" data-confirm="Delete the visit of {{ v.when }} and its photo? This cannot be undone."><button class="plain">Delete</button></form>{% endif %}
+</div></li>{% endfor %}
+</ul>
+<h2>All visits</h2>
+{{ parts.table(visits, eye) }}
+{% endif %}
+
+{% if not eye.example %}
+{% if setup_problem %}
+<div class="box"><h2>Add a visit</h2><p>New photos cannot be measured yet. {{ setup_problem }} The README explains how to set it up.</p></div>
+{% else %}
+<form method="post" action="{{ url_for('add_visit', eye_id=eye.id) }}" enctype="multipart/form-data" class="box">
+<h2>Add a visit</h2>
+<label>Photo of the back of the eye<input type="file" name="photo" accept=".jpg,.jpeg,.png,.tif,.tiff" required></label>
+<div class="row">
+<label>Date of visit<input type="date" name="date" required max="{{ today }}"></label>
+<label>Camera (optional)<input name="camera" maxlength="80" value="{{ visits[-1].camera if visits else '' }}"></label>
+<label>Mean deviation in dB (optional)<input name="vision" inputmode="text" placeholder="-4.5" autocomplete="off"></label>
+</div>
+<p class="quiet">Name the camera if you can. The noise limit is smaller when both photos come from the same one.</p>
+<button>Add and measure</button>
+</form>
+{% endif %}
+{% endif %}
+<form method="post" action="{{ url_for('delete_eye', eye_id=eye.id) }}" data-confirm="{% if eye.example %}Remove this example from the list? You can open it again.{% else %}Delete this eye with all its visits and photos? This cannot be undone.{% endif %}"><button class="plain">{{ "Remove this example" if eye.example else "Delete this eye" }}</button></form>
+{% endblock %}
