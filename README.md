@@ -36,12 +36,12 @@ It also seems natural that a growing cup should warn of worse vision to come. I 
 ## How the tracker works
 
 ```mermaid
-flowchart LR
-    A[Photos of one eye<br>from each visit] --> B[AutoMorph outlines<br>the disc and cup]
-    B --> C[Cup-to-disc ratio<br>for each visit]
-    C --> D{Latest minus first:<br>above the noise limit?}
+flowchart TB
+    A[Photos of one eye from each visit] --> B[AutoMorph outlines the disc and cup]
+    B --> C[Cup-to-disc ratio for each visit]
+    C --> D[Is the change from first to latest above the noise limit?]
     D -->|No| E[Within normal noise]
-    D -->|Yes| F[Larger than noise:<br>at one visit, or two in a row]
+    D -->|Yes| F[Larger than noise]
 ```
 
 - **Measures each photo** with [AutoMorph](https://github.com/rmaphoh/AutoMorph), a published tool, and draws the outlines so you can check them.
