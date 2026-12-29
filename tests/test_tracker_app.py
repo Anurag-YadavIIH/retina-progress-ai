@@ -12,7 +12,7 @@ from src.grape.masks import cdr_from_mask
 from src.tracker.app import create_app
 from src.tracker.chart import chart, ticks
 from src.tracker.measure import AutoMorph, find_problem
-from src.tracker.outlines import close_up
+from src.tracker.outlines import close_up, markings, path_points
 from src.tracker.store import BadInput, Store, check_photo, read_date, read_vision
 
 
@@ -218,6 +218,35 @@ def test_outlines_land_on_the_disc(tmp_path):
     assert points[:, 0].max() == pytest.approx(columns.max() + 1, abs=2)
     assert points[:, 1].min() == pytest.approx(rows.min(), abs=2)
     assert points[:, 1].max() == pytest.approx(rows.max() + 1, abs=2)
+
+
+def test_markings_show_the_measured_heights_and_keep_flaws(tmp_path):
+    """The bars give the ratio exactly, and smoothing must not hide a notch in the disc."""
+    Image.new("RGB", (512, 512)).save(tmp_path / "p.png")
+    rows, columns = np.mgrid[:512, :512] - 256
+    from_centre = np.hypot(rows, columns)
+    mask = (from_centre < 50).astype(np.uint8) + (from_centre < 25)
+    mask[(columns > 38) & (abs(rows) < 6)] = 0
+    paths = close_up(tmp_path / "p.png", mask, [0, 0, 512], tmp_path / "v.jpg")
+    marks = markings(paths["disc"], paths["cup"], True)
+    height = {name: bottom - top for name, _, top, bottom in marks["bars"]}
+    assert height["cup"] / height["disc"] == pytest.approx(cdr_from_mask(mask)[0], abs=0.001)
+    assert all(x < 480 for _, x, _, _ in marks["bars"])
+    for name, drawn in marks["lines"]:
+        before, after = path_points(paths[name]), path_points(drawn)
+        gaps = np.hypot(*(before[:, None] - after[None]).transpose(2, 0, 1)).min(axis=1)
+        assert gaps.max() < 10                      # about 2% of the close-up
+        if name == "disc":
+            middle = after[:, 1].mean()
+            notch = after[(abs(after[:, 1] - middle) < 8) & (after[:, 0] > 240), 0].min()
+            assert after[:, 0].max() - notch > 20   # the notch is about 30 deep
+
+
+def test_markings_without_a_ratio_have_no_bars():
+    square = "M10.0 10.0L90.0 10.0L90.0 90.0L10.0 90.0Z"
+    assert markings("", "", False) == {"lines": [], "bars": []}
+    assert markings(square, "", False)["bars"] == []
+    assert len(markings(square, square, False)["lines"]) == 2
 
 
 def test_chart_copes_with_awkward_data():

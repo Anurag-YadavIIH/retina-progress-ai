@@ -12,6 +12,9 @@ from src.grape.masks import CUP
 
 VIEW = 480          # size of the close-up in pixels
 MARGIN = 1.7        # width of the close-up, in disc heights
+# Waves around an outline that are kept when it is smoothed for display. With 16 the pixel
+# steps go but a notch or a ragged edge stays, so a wrong outline still looks wrong.
+DETAIL = 16
 
 
 def largest(region: np.ndarray) -> np.ndarray:
@@ -29,8 +32,45 @@ def outline_path(region: np.ndarray, to_view) -> str:
     if not lines:
         return ""
     line = max(lines, key=len) - 1
-    points = [to_view(row, col) for row, col in line]
+    return svg_path(to_view(row, col) for row, col in line)
+
+
+def path_points(path: str) -> np.ndarray:
+    """The (n, 2) x, y points of a path made by ``svg_path``."""
+    return np.array([p.split() for p in path.strip("MZ").split("L")], dtype=float)
+
+
+def svg_path(points) -> str:
     return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points) + "Z"
+
+
+def smooth(points: np.ndarray, samples: int = 240) -> np.ndarray:
+    """Take the pixel steps out of a closed outline and keep its shape."""
+    closed = np.vstack([points, points[:1]])
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(closed, axis=0).T))]
+    even = np.linspace(0, along[-1], samples, endpoint=False)
+    waves = np.fft.fft(np.interp(even, along, closed[:, 0])
+                       + 1j * np.interp(even, along, closed[:, 1]))
+    waves[np.abs(np.fft.fftfreq(samples, 1 / samples)) > DETAIL] = 0
+    line = np.fft.ifft(waves)
+    return np.c_[line.real, line.imag]
+
+
+def markings(disc: str, cup: str, measured: bool) -> dict:
+    """What is drawn on the close-up: thin outlines, and a bar for each measured height.
+
+    The bars come from the outlines before smoothing, because the ratio does too. They
+    stand beside the disc so that they do not cover it.
+    """
+    marks = {"lines": [(name, svg_path(smooth(path_points(path))))
+                       for name, path in (("disc", disc), ("cup", cup)) if path], "bars": []}
+    if measured and disc and cup:
+        right = path_points(disc)[:, 0].max()
+        for name, path, gap in (("cup", cup, 16), ("disc", disc, 32)):
+            heights = path_points(path)[:, 1]
+            marks["bars"].append((name, float(right + gap), float(heights.min()),
+                                  float(heights.max())))
+    return marks
 
 
 def close_up(photo: Path, mask: np.ndarray | None, crop: list | None, out: Path) -> dict:
