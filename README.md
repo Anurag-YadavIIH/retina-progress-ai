@@ -1,36 +1,58 @@
 # RetinaProgress AI
 
+**A local app that compares photos of the same eye over time and says whether the optic nerve has changed by more than normal measurement noise.**
+
 [![CI](https://github.com/Anurag-YadavIIH/retina-progress-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Anurag-YadavIIH/retina-progress-ai/actions/workflows/ci.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-A local app that compares photos of the same eye over time and says whether the optic nerve has changed by more than normal measurement noise, with the study that sets its limits.
-
-- **What:** add photos from different visits, see the measured outlines side by side, and save a one-page report.
-- **Problem:** two photos of an unchanged eye rarely measure exactly the same, so small changes can look like disease.
-- **How it decides:** noise limits worked out from 367 pairs of photos of the same eyes in a public dataset. About 5% of changes went beyond them in patients not used to set them.
-- **What it will not do:** predict vision loss. I tested that on 127 eyes, and the change did not improve the prediction.
-- **Built with:** Python, PyTorch, Flask, pandas, scikit-learn, pytest, GitHub Actions.
+| At a glance | |
+|---|---|
+| **What it does** | Measures each photo, shows the outlines side by side, and makes a one-page report. |
+| **Problem** | Two photos of an unchanged eye rarely measure exactly the same, so small changes can look like disease. |
+| **How it decides** | Noise limits from 367 pairs of photos in a public dataset. In patients not used to set them, about 5% of changes went beyond the limits. |
+| **What it will not do** | Predict vision loss. I tested that on 127 eyes, and the change did not improve the prediction. |
+| **Built with** | Python, PyTorch, Flask, pandas, scikit-learn, pytest, GitHub Actions |
 
 > Research and education only. This is not a medical device and must not be used for clinical decisions.
 
-<img src="docs/images/tracker.png" width="640" alt="The tracker showing one eye. A message says the ratio changed by more than normal noise at two visits in a row, from 0.61 to 0.72. Below are charts of the ratio and the vision test, and close-ups of the optic disc with the measured outlines.">
+<img src="docs/images/tracker.png" width="720" alt="The tracker showing one eye. A message says the ratio changed by more than normal noise, but only at the latest visit, from 0.48 to 0.68. Below, a chart shows the first two visits inside the grey noise band and the third above it.">
 
-*A real eye from the public GRAPE dataset. The grey band is normal noise around the first visit. The lighting differs between the photos too, which is why the outlines are there to be checked.*
+*The tracker on a real eye from the public GRAPE dataset. The grey band is normal noise around the first visit.*
+
+**Contents:** [In plain words](#in-plain-words) | [How the tracker works](#how-the-tracker-works) | [What the study found](#what-the-study-found) | [Why you can trust it](#why-you-can-trust-it) | [Quick start](#quick-start) | [Limitations](#status-and-limitations)
 
 ## In plain words
 
 Glaucoma slowly damages the nerve at the back of the eye. In a photo, that nerve is a pale disc with a paler cup in the middle. The cup tends to grow as the disease advances, so doctors compare its height with the height of the disc. This is the cup-to-disc ratio.
 
-The measurement is never exact, though. The tracker shows whether a change is larger than two photos of the same eye normally differ by.
+![Three close-up photos of the same optic disc, at the first visit, 1.4 years later and 2.0 years later. A solid white line marks the disc and a dashed blue line marks the cup. The ratio reads 0.48, 0.52 and 0.68.](docs/images/outlines.png)
+
+*The same eye at three visits, with the disc (solid) and cup (dashed) as measured by the software. I chose this eye because the ophthalmologist's outlines also show the ratio rising. The last photo has different lighting and came from a different camera than the first, so part of the change may not be real.*
+
+The measurement is never exact. The tracker shows whether a change is larger than two photos of the same eye normally differ by.
 
 It also seems natural that a growing cup should warn of worse vision to come. I tested that on real patient records. Over the short follow-up available here, it did not add anything to simply knowing the patient's latest vision test. So the tracker describes change and makes no forecast.
 
-## What the tracker does
+## How the tracker works
 
-- **Measures each photo** with [AutoMorph](https://github.com/rmaphoh/AutoMorph), a published tool, and draws the disc and cup outlines so you can check them.
+```mermaid
+flowchart LR
+    A[Photos of one eye<br>from each visit] --> B[AutoMorph outlines<br>the disc and cup]
+    B --> C[Cup-to-disc ratio<br>for each visit]
+    C --> D{Latest minus first:<br>above the noise limit?}
+    D -->|No| E[Within normal noise]
+    D -->|Yes| F[Larger than noise:<br>at one visit, or two in a row]
+```
+
+- **Measures each photo** with [AutoMorph](https://github.com/rmaphoh/AutoMorph), a published tool, and draws the outlines so you can check them.
 - **Compares the latest visit with the first.** A change counts as larger than noise above 0.06 on the same camera, or 0.08 on different ones.
 - **Says whether the change was seen once or at two visits in a row.** One odd photo should not count as much as two that agree.
 - **Lets you leave out a visit** when its outline is wrong, and says so in the report.
 - **Keeps photos on your computer.** Nothing is uploaded.
+
+![Two bar charts of how much the ratio changes from one photo to the next. With the same camera, 96% of 193 changes are within 0.06. With different cameras, 95% of 174 changes are within 0.08. Most changes are close to zero.](docs/images/noise.png)
+
+*Where the limits come from: the change between photos taken at two visits in a row, for all 367 pairs. The shaded area is within the limit, and orange bars are beyond it.*
 
 A change within noise does not mean the eye is healthy, and one beyond it does not mean disease. [How the rule works, and its limits](docs/TRACKER.md).
 
@@ -40,12 +62,14 @@ A change within noise does not mean the eye is healthy, and one beyond it does n
 
 I compared two simple models that predict an eye's later vision score, its average light sensitivity in decibels (dB). Both know the latest vision test, the patient's age, the first cup-to-disc ratio and the time to the later test. Only one also knows how the ratio changed.
 
-| Ratio measured | Average error without the change | Average error with the change | Improvement (95% interval) |
-|---|---|---|---|
-| By hand | 1.680 dB | 1.705 dB | -0.026 dB (-0.044 to -0.012) |
-| By AutoMorph (exploratory) | 1.673 dB | 1.685 dB | -0.012 dB (-0.024 to -0.002) |
+![Bar chart of the average prediction error. By hand: 1.680 dB without the change and 1.705 dB with it. By AutoMorph: 1.673 dB without and 1.685 dB with it. The bars are almost the same length.](docs/images/prediction.png)
 
-Both rows use 127 eyes of 70 patients. Negative means slightly worse, though the differences are tiny next to an error of about 1.7 dB. The second row is exploratory because the same vision data had already been used for the first.
+| Ratio measured | Improvement from adding the change (95% interval) |
+|---|---|
+| By hand | -0.026 dB (-0.044 to -0.012) |
+| By AutoMorph (exploratory) | -0.012 dB (-0.024 to -0.002) |
+
+Both comparisons use 127 eyes of 70 patients. Negative means slightly worse, though the differences are tiny next to an error of about 1.7 dB. They were worked out before rounding. The second row is exploratory because the same vision data had already been used for the first.
 
 Details: [design](docs/STUDY_DESIGN.md) and [results](docs/RESULTS.md).
 
@@ -67,6 +91,10 @@ Details: [design](docs/STEADINESS_DESIGN.md) and [results](docs/STEADINESS_RESUL
 ### 3. The two methods cannot be swapped
 
 I also compared the two methods on the same 627 photos. AutoMorph read 0.04 higher on average, but for a single photo the gap was usually anywhere from 0.15 lower to 0.23 higher. A difference of 0.2 is large enough to matter to a doctor, so an eye should be followed with one method throughout.
+
+![Scatter plot of AutoMorph minus hand against the average of the two, for 627 photos. The average difference is +0.04, and the 95% limits are -0.15 and +0.23. AutoMorph reads higher for small ratios and lower for large ones.](docs/images/agreement.png)
+
+*Each dot is one photo. The dashed lines are the average difference and the range expected to hold about 95% of photos. AutoMorph tends to read higher when the ratio is small and lower when it is large.*
 
 They mostly agree on the disc. Nearly all of the disagreement is about where the cup ends. Being steadier does not make AutoMorph more correct: only one ophthalmologist outlined the photos, so this cannot show which method is right.
 
@@ -136,7 +164,7 @@ python -m scripts.measure_automorph --automorph ..\AutoMorph --device cuda
 python -m scripts.measure_crops --automorph ..\AutoMorph
 ```
 
-Compare the two methods, work out the figures in the limitations section and the tracker's noise limits, and redraw the figure with this project's Python. The second command also needs the output of the first study.
+Compare the two methods, work out the figures in the limitations section and the tracker's noise limits, and redraw the charts with this project's Python. The second command also needs the output of the first study.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.run_steadiness_study
@@ -144,6 +172,7 @@ Compare the two methods, work out the figures in the limitations section and the
 .\.venv\Scripts\python.exe -m scripts.run_agreement_check
 .\.venv\Scripts\python.exe -m scripts.make_noise_limits
 .\.venv\Scripts\python.exe -m scripts.plot_steadiness
+.\.venv\Scripts\python.exe -m scripts.plot_readme
 ```
 
 </details>
