@@ -1,0 +1,9 @@
+# Everything except the AutoMorph step, which runs in its own environment.
+numpy>=1.26
+pandas>=2.2
+scipy>=1.11
+scikit-learn>=1.6    # GroupKFold with shuffle
+openpyxl>=3.1
+scikit-image>=0.22
+matplotlib>=3.8
+pytest>=8
